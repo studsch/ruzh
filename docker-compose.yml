@@ -1,0 +1,50 @@
+services:
+  pgsql:
+    image: postgres:17-alpine
+    container_name: pgsql_container
+    environment:
+      POSTGRES_USER: pgsql_user
+      POSTGRES_PASSWORD: pgsql_pas
+      POSTGRES_DB: pgsql_db
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+      - ./pgdata:/var/lib/postgresql/data/pgdata
+    networks:
+      - app
+
+  fastapi_server:
+    build: ./server-py
+    ports:
+      - "8000:8000"
+    networks:
+      - app
+
+  hono_server:
+    build: ./server
+    ports:
+      - "8080:8080"
+    depends_on:
+      - pgsql
+    networks:
+      - app
+
+  client:
+    build: ./client
+    ports:
+      - "3000:3000"
+    depends_on:
+      - hono_server
+      - fastapi_server
+    networks:
+      - app
+
+volumes:
+  pgdata:
+    driver: local
+
+networks:
+  app:
+    driver: bridge
